@@ -42,6 +42,14 @@ bridge returns the authorization result, and a fresh full-page redirect is used
 when popups are blocked. State and PKCE protect both presentations, the Client
 ID is safe to expose, and no Client Secret is placed in frontend code.
 
+## Development reference: Android and TWA
+
+[`android-twa-auth`](./android-twa-auth) connects the Android SDK to a Next.js BFF
+for native sign-in, onboarding to a TWA, and native-session transfer to web. It
+consumes unpublished SDK artifacts and requires an approved staging configuration.
+It is a development reference, not a production support announcement. Setup,
+automated checks and physical-device acceptance gates are documented in the example.
+
 ## Run with Docker
 
 Each example has a production multi-stage Docker image. Copy the root

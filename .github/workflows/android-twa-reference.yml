@@ -1,0 +1,104 @@
+name: Android TWA reference
+
+# Unpublished SDKs must be available on GitHub before this workflow can run.
+# Review the selected SDK refs before dispatching; this workflow builds their code.
+on:
+  workflow_dispatch:
+    inputs:
+      javascript_ref:
+        description: Reviewed namoid-js SDK commit or tag
+        required: true
+        default: 15cfa0775c4e1243f83dbeef4097770d0851f928
+      android_ref:
+        description: Reviewed namoid-android SDK commit or tag
+        required: true
+        default: 961b0f00c3792e1e84bd96629a3159baaddfac4e
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-twa-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: example
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: reference_regression
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U example -d reference_regression"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: namoidhq/namoid-js
+          ref: ${{ inputs.javascript_ref }}
+          path: .sdk-sources/javascript
+          token: ${{ secrets.SDK_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: namoidhq/namoid-android
+          ref: ${{ inputs.android_ref }}
+          path: .sdk-sources/android
+          token: ${{ secrets.SDK_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+      - name: Install Android components
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"'
+      - name: Build local Android SDK artifacts
+        working-directory: .sdk-sources/android
+        run: ./gradlew :sdk:publishReleasePublicationToLocalRepository :ui:publishReleasePublicationToLocalRepository
+      - name: Prepare example SDK dependencies
+        working-directory: android-twa-auth
+        env:
+          SDK_JS_REF: ${{ inputs.javascript_ref }}
+        run: node scripts/prepare-sdk-artifacts.mjs ../.sdk-sources/javascript "$SDK_JS_REF" ../.sdk-sources/android
+      - name: Install web dependencies
+        working-directory: android-twa-auth/web
+        run: corepack pnpm install --frozen-lockfile
+      - name: Web tests, types and build
+        working-directory: android-twa-auth/web
+        env:
+          TEST_DATABASE_URL: postgresql://example:local-ci-only@127.0.0.1:5432/reference_regression
+        run: |
+          corepack pnpm test
+          corepack pnpm typecheck
+          corepack pnpm build
+          corepack pnpm exec playwright install --with-deps chromium
+          corepack pnpm test:browser
+      - name: Build and lint Android consumer
+        working-directory: android-twa-auth/android
+        run: ./gradlew :app:assembleDebug :app:lintDebug
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: android-twa-reference-${{ github.sha }}
+          retention-days: 7
+          path: |
+            android-twa-auth/vendor/provenance.json
+            android-twa-auth/android/app/build/reports/lint-results-debug.*
+            android-twa-auth/android/app/build/outputs/apk/debug/*.apk
