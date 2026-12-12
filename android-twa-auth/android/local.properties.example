@@ -1,0 +1,11 @@
+# Only public client settings. Never put a web client secret in this file.
+# sdk.dir=/absolute/path/to/Android/sdk
+namoid.issuer=https://your-instance.example.com
+namoid.nativeClientId=replace-with-public-native-client-id
+namoid.webClientId=replace-with-confidential-web-client-id
+namoid.playProjectNumber=123456789012
+namoid.webOrigin=https://android-twa.example.com
+namoid.apiAudience=https://android-twa.example.com/api
+namoid.sdkVersion=0.1.0-SNAPSHOT
+# Default artifact repository is ../vendor/maven, relative to this project.
+# namoid.mavenRepository=/absolute/path/to/namoid-android/build/maven-repository
