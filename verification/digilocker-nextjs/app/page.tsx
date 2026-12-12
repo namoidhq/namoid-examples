@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { requests, trackRequest } from "../lib/owner";
 import type { NamoIDVerification } from "@namoidhq/js/server";
 import { demoMode } from "../lib/config";
 import { verifications } from "../lib/namoid";
@@ -96,6 +98,10 @@ export default async function Home({
       unavailable = true;
     }
   }
+  if (session) {
+    requests().claimOwner(session.userId);
+    if (verification) trackRequest(session,verification);
+  }
   const result = verification?.result;
   const open = Boolean(session?.pending && !session.pending.returned);
   const minimum = todayIndia();
@@ -127,6 +133,7 @@ export default async function Home({
           {session ? (
             <form method="post" action="/api/auth/logout">
               <input type="hidden" name="csrf" value={session.csrf} />
+              {requests().isOwner(session.userId) && <Link href="/owner">Owner desk ↗</Link>}
               <button className="text-button">Sign out</button>
             </form>
           ) : (
@@ -396,7 +403,9 @@ export default async function Home({
                         <dd>
                           {result.checks.issuer_signature === "passed"
                             ? "Checked"
-                            : "Not present"}
+                            : result.checks.issuer_signature === "not_present"
+                              ? "Not present"
+                              : "Not verified"}
                         </dd>
                       </div>
                     </dl>

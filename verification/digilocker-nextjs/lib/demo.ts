@@ -102,7 +102,7 @@ export function finishDemo(
       checks: {
         source: "passed",
         integrity: "passed",
-        issuer_signature: "not_present",
+        issuer_signature: "not_verified",
         expiry: "valid",
       },
     };

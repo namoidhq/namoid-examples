@@ -212,11 +212,11 @@ packages:
     os: [win32]
 
   '@namoidhq/js@file:.sdk/namoidhq-js-3.3.0.tgz':
-    resolution: {integrity: sha512-rwmS/qPl627nClMjhHB6zGl9EfxtEC1/WZ0WRb5gnb0azOFOn14EjOLy3O6bJv+kINYgi407d7FZ+jLH/0MEDw==, tarball: file:.sdk/namoidhq-js-3.3.0.tgz}
+    resolution: {integrity: sha512-aZCF7k6Yke434yLcICVCs9Cvpe+X9EQpes8jmr7aQQO6eR5AmFi90qNmBMtZR4u2PbjJxp32feoRYWaAxeDgpQ==, tarball: file:.sdk/namoidhq-js-3.3.0.tgz}
     version: 3.3.0
 
   '@namoidhq/nextjs@file:.sdk/namoidhq-nextjs-4.2.0.tgz':
-    resolution: {integrity: sha512-Q82Hc9hS6PKIt4zzuuSYjsl8UDSwZ8gSHfaQ2Mo7SGo4SknvGDoRPBmfjtvIXxwFmo9BaBfm1gr+aGbUd+ZUuQ==, tarball: file:.sdk/namoidhq-nextjs-4.2.0.tgz}
+    resolution: {integrity: sha512-55/nWCpUEmqGXwTaVD6cWZ5C8gB/z0rCN7pxF/i4z3rBTJzJ6OuESE2ymfjPw9bjMPfXXnaBp/+sYLSfZ38UjQ==, tarball: file:.sdk/namoidhq-nextjs-4.2.0.tgz}
     version: 4.2.0
 
   '@next/env@16.4.2':

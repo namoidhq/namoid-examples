@@ -1,3 +1,4 @@
+import { trackRequest } from "../../../../lib/owner";
 import { appUrl } from "../../../../lib/config";
 import { verifications } from "../../../../lib/namoid";
 import { authorizedForm, go, rejected } from "../../../../lib/session";
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
     });
     session.pending.id = result.id;
     session.verificationId = result.id;
+    trackRequest(session,result);
     if (!result.hosted_url) return go("/?notice=resume_existing");
     return new Response(null, {
       status: 303,

@@ -105,3 +105,16 @@ The service defaults to demo mode and is excluded from the default Compose servi
 This is a single-process reference app. Replace the in-memory store with shared, encrypted TTL-backed storage before deploying replicas or using it with real customer data; restart currently signs everyone out. Add application rate limits, deployment security headers/CSP, operational monitoring and your normal session lifecycle. The sample caps session life at the shorter of the access-token lifetime and 30 minutes and intentionally requires sign-in again instead of implementing refresh-token rotation. It must run on Node.js, not an Edge runtime.
 
 For production rental processing, implement your own reviewed eligibility rules and permissions, consent/purpose/retention policies, and failure handling. Use HTTPS and the exact configured application origin. Do not log upstream tokens, callback query parameters, or licence details. Never deploy demo mode as a real verification service.
+
+Issuer-certificate checks are currently skipped in both Test and Live. The example displays `not_verified` as “Not verified”; source and integrity checks describe the DigiLocker source and download HMAC. Completion does not establish an independently verified document signature.
+
+
+## Wayfarer owner desk
+
+Open /owner to view rental requests and the licence results shared with this application. The first authenticated NamoID account used after starting this version becomes the example owner. That assignment is stored in SQLite and is not transferred to later renter accounts. Existing signed-in sessions bootstrap the owner on their first visit. Demo and real applications have separate owner assignments; real applications are also separated by Client ID.
+
+Requests appear when a licence check starts and are updated on return, cancellation and deletion. The owner list contains car, trip dates, time and verification status. Opening a request fetches its minimized licence result directly from NamoID using backend application credentials. The owner does not need the renter's access token. Deleted or expired NamoID results are not cached or copied into the request database.
+
+The private .wayfarer/requests.sqlite file stores only the owner subject, renter subject, trip details, verification references and status. Request references expire after 24 hours and are purged on database access. The directory is restricted to the OS account and ignored by Git. scripts/start.mjs keeps it outside .next so rebuilding the app does not discard owner assignments or requests. Set WAYFARER_DATA_DIR to a persistent private directory when changing the deployment layout. The file must be writable by the server; use Node.js 22.13+ or 24 for its built-in SQLite support.
+
+Renter login sessions still live in process memory and require sign-in again after restart. Production deployments should explicitly provision owner roles and use their normal managed storage, encryption and retention controls instead of this first-account, single-host example bootstrap. The owner desk provides document review only; it does not book a car, take payment or approve driving eligibility.

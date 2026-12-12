@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { requests } from "../../../../lib/owner";
 import { demoMode } from "../../../../lib/config";
 import { getNamoID } from "../../../../lib/namoid";
 import { go, readSession, setSessionCookie } from "../../../../lib/session";
@@ -20,8 +22,12 @@ export async function GET(request: Request) {
         },
         tokens.expires_in ?? 900,
       );
+      requests().claimOwner(session.userId);
       await setSessionCookie(session);
-      return go("/");
+      const cookieJar = await cookies();
+      const ownerReturn = cookieJar.get("wayfarer_after_login")?.value === "owner";
+      cookieJar.delete("wayfarer_after_login");
+      return go(ownerReturn ? "/owner" : "/");
     },
     onError: () => go("/?notice=login_failed"),
   });
