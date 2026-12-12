@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { RequestRepository } from "../lib/requests.ts";
+
+test("the first account is the persistent owner and later renters cannot claim ownership",()=>{
+  const folder=mkdtempSync(join(tmpdir(),"wayfarer-owner-"));
+  const path=join(folder,"requests.sqlite");
+  let repo=new RequestRepository(path,"test-app");
+  assert.equal(repo.claimOwner("first-owner"),true);
+  assert.equal(repo.claimOwner("second-renter"),false);
+  repo.close();
+  repo=new RequestRepository(path,"test-app");
+  assert.equal(repo.isOwner("first-owner"),true);
+  assert.equal(repo.claimOwner("second-renter"),false);
+  repo.close(); rmSync(folder,{recursive:true});
+});
+test("rental references persist, are idempotent, and are separated by application",()=>{
+  const folder=mkdtempSync(join(tmpdir(),"wayfarer-requests-"));
+  const path=join(folder,"requests.sqlite");
+  const input={verificationId:"verification-1",userId:"renter-1",car:"city" as const,pickup:"2026-11-01",dropoff:"2026-11-04",status:"pending",mode:"real" as const};
+  let repo=new RequestRepository(path,"test-app");
+  const first=repo.save(input);
+  assert.equal(repo.save(input).id,first.id);
+  repo.update(input.verificationId,"wrong-renter","completed");
+  assert.equal(repo.get(first.id)?.status,"pending");
+  repo.update(input.verificationId,input.userId,"completed");
+  repo.close();
+  repo=new RequestRepository(path,"test-app");
+  assert.equal(repo.get(first.id)?.status,"completed");
+  const other=new RequestRepository(path,"other-app");
+  assert.deepEqual(other.list(),[]);
+  assert.equal(other.get(first.id),null);
+  other.close();
+  repo.prune(Date.now()+86400001);
+  assert.deepEqual(repo.list(),[]);
+  repo.close();
+  const contents=readFileSync(path).toString();
+  assert.ok(!contents.includes("access_token"));
+  assert.ok(!contents.includes("holder_name"));
+  rmSync(folder,{recursive:true});
+});
